@@ -1,0 +1,12 @@
+
+{
+    "allowed_statuses": [
+        "Active",
+        "Recruiting",
+        "Pending",
+        "Inactive",
+        "Suspended",
+        "Closed",
+        "On Hold"
+    ]
+}

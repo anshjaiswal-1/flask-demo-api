@@ -1,0 +1,146 @@
+[
+    {
+        "rayze_id": "DEMO001",
+        "site": "Beta",
+        "country": "USA",
+        "status": "Active"
+    },
+    {
+        "rayze_id": "DEMO002",
+        "site": "Jira",
+        "country": "Ukraine",
+        "status": "Active"
+    },
+    {
+        "rayze_id": "DEMO003",
+        "site": "Delta",
+        "country": "USA",
+        "status": "Active"
+    },
+    {
+        "rayze_id": "DEMO005",
+        "site": "Zeta",
+        "country": "Canada",
+        "status": "Recruiting"
+    },
+    {
+        "rayze_id": "DEMO006",
+        "site": "Alpha",
+        "country": "Germany",
+        "status": "Active"
+    },
+    {
+        "rayze_id": "DEMO007",
+        "site": "Theta",
+        "country": "India",
+        "status": "Recruiting"
+    },
+    {
+        "rayze_id": "DEMO008",
+        "site": "Lambda",
+        "country": "UK",
+        "status": "Pending"
+    },
+    {
+        "rayze_id": "DEMO009",
+        "site": "Sigma",
+        "country": "Australia",
+        "status": "Active"
+    },
+    {
+        "rayze_id": "DEMO010",
+        "site": "Omega",
+        "country": "USA",
+        "status": "Recruiting"
+    },
+    {
+        "rayze_id": "DEMO011",
+        "site": "Kappa",
+        "country": "Germany",
+        "status": "Pending"
+    },
+    {
+        "rayze_id": "DEMO012",
+        "site": "Iota",
+        "country": "India",
+        "status": "Active"
+    },
+    {
+        "rayze_id": "DEMO013",
+        "site": "Mu",
+        "country": "Canada",
+        "status": "Recruiting"
+    },
+    {
+        "rayze_id": "DEMO014",
+        "site": "Nu",
+        "country": "UK",
+        "status": "Active"
+    },
+    {
+        "rayze_id": "DEMO015",
+        "site": "Rho",
+        "country": "Australia",
+        "status": "Pending"
+    },
+    {
+        "rayze_id": "DEMO016",
+        "site": "Tau",
+        "country": "USA",
+        "status": "Active"
+    },
+    {
+        "rayze_id": "DEMO017",
+        "site": "Phi",
+        "country": "Germany",
+        "status": "Recruiting"
+    },
+    {
+        "rayze_id": "DEMO018",
+        "site": "Chi",
+        "country": "India",
+        "status": "Pending"
+    },
+    {
+        "rayze_id": "DEMO019",
+        "site": "Psi",
+        "country": "Canada",
+        "status": "Active"
+    },
+    {
+        "rayze_id": "DEMO020",
+        "site": "Epsilon-2",
+        "country": "UK",
+        "status": "Recruiting"
+    },
+    {
+        "rayze_id": "DEMO021",
+        "site": "Orion",
+        "country": "Japan",
+        "status": "Pending"
+    },
+    {
+        "rayze_id": "DEMO084",
+        "site": "Delhi Research Centre",
+        "country": "India",
+        "status": "active"
+    },
+    {
+        "rayze_id": "DEMO0100",
+        "site": "Delhi Research Centre",
+        "country": "India",
+        "status": "On Hold"
+    },
+    {
+        "rayze_id": "DEMO04",
+        "site": "Delhi Research Centre",
+        "country": "India",
+        "status": "Active"
+    },
+    {
+        "rayze_id": "DEMO004",
+        "site": "Delhi Research Centre",
+        "country": "India",
+        "status": "Active"
+    }
+]
