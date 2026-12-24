@@ -3,15 +3,28 @@ import logging
 from flask import Flask, jsonify
 from routes.sites import sites_bp
 from werkzeug.exceptions import HTTPException
+from models import db 
 
-def create_app():
+def create_app(test_config=None):
     app = Flask(__name__)
-    import os
+
     BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+    # Application configuration
     app.config.update({
-    "SITES_DATA": os.path.join(BASE_DIR, "data", "sites.json"),
-    "CONFIG_FILE": os.path.join(BASE_DIR, "config.json")
-})
+        "CONFIG_FILE": os.path.join(BASE_DIR, "config.json"),
+
+        "SQLALCHEMY_DATABASE_URI": (
+            f"sqlite:///{os.path.join(BASE_DIR, 'flask_demo.db')}"
+        ),
+        "SQLALCHEMY_TRACK_MODIFICATIONS": False
+    })
+
+    if test_config:
+        app.config.update(test_config)
+    db.init_app(app)
+    
+    from models.site import Site
 
     # Configure application logging
     app.logger.setLevel(logging.INFO)
@@ -19,7 +32,8 @@ def create_app():
     # Register the Sites Blueprint
     app.register_blueprint(sites_bp)
 
-    # Home route
+
+    # Home routes
     @app.route("/")
     def home():
         app.logger.info("Home route accessed")

@@ -1,7 +1,7 @@
-
-import os
 import json
 from flask import Blueprint, jsonify, request, current_app
+from models import db
+from models.site import Site
 
 sites_bp = Blueprint(
     "sites",
@@ -9,19 +9,7 @@ sites_bp = Blueprint(
     url_prefix="/api/v1/sites"
 )
 
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-
 # -------------------- Helper Functions --------------------
-
-def load_sites():
-    with open(current_app.config["SITES_DATA"], "r") as file:
-        return json.load(file)
-
-
-def save_sites(sites):
-    with open(current_app.config["SITES_DATA"], "w") as file:
-        json.dump(sites, file, indent=4)
-
 
 def load_config():
     with open(current_app.config["CONFIG_FILE"], "r") as file:
@@ -88,17 +76,29 @@ def validate_site_data(data, require_id=False):
 
 # -------------------- GET: Retrieve All Sites --------------------
 
+
 @sites_bp.route("/", methods=["GET"])
 def get_sites():
-    sites = load_sites()
-
     country = request.args.get("country")
 
+    query = Site.query
+
     if country:
-        sites = [
-            site for site in sites
-            if site["country"].lower() == country.lower()
-        ]
+        query = query.filter(
+            db.func.lower(Site.country) == country.lower()
+        )
+
+    sites = query.all()
+
+    site_data = [
+        {
+            "rayze_id": site.rayze_id,
+            "site": site.site,
+            "country": site.country,
+            "status": site.status
+        }
+        for site in sites
+    ]
 
     current_app.logger.info(
         "Retrieved sites. Country filter: %s",
@@ -107,38 +107,46 @@ def get_sites():
 
     return jsonify({
         "status": "success",
-        "total": len(sites),
-        "data": sites
+        "total": len(site_data),
+        "data": site_data
     }), 200
+
 
 
 # -------------------- GET: Retrieve Single Site --------------------
 
+
 @sites_bp.route("/<rayze_id>", methods=["GET"])
 def get_site(rayze_id):
-    sites = load_sites()
+    site = Site.query.filter_by(
+        rayze_id=rayze_id
+    ).one_or_none()
 
-    for site in sites:
-        if site["rayze_id"] == rayze_id:
-            current_app.logger.info(
-                "Retrieved site: %s",
-                rayze_id
-            )
+    if site is None:
+        current_app.logger.warning(
+            "Site retrieval failed. Site not found: %s",
+            rayze_id
+        )
+        return error_response("Site not found", 404)
 
-            return jsonify({
-                "status": "success",
-                "data": site
-            }), 200
-
-    current_app.logger.warning(
-        "Site retrieval failed. Site not found: %s",
+    current_app.logger.info(
+        "Retrieved site: %s",
         rayze_id
     )
 
-    return error_response("Site not found", 404)
+    return jsonify({
+        "status": "success",
+        "data": {
+            "rayze_id": site.rayze_id,
+            "site": site.site,
+            "country": site.country,
+            "status": site.status
+        }
+    }), 200
 
 
 # -------------------- POST: Create New Site --------------------
+
 
 @sites_bp.route("/", methods=["POST"])
 def create_site():
@@ -159,34 +167,51 @@ def create_site():
         )
         return error_response("Validation failed", 400, errors)
 
-    sites = load_sites()
+    existing_site = Site.query.filter_by(
+        rayze_id=validated_data["rayze_id"]
+    ).one_or_none()
 
-    for site in sites:
-        if site["rayze_id"] == validated_data["rayze_id"]:
-            current_app.logger.warning(
-                "Duplicate site ID attempted: %s",
-                validated_data["rayze_id"]
-            )
-            return error_response("Site already exists", 409)
+    if existing_site:
+        current_app.logger.warning(
+            "Duplicate site ID attempted: %s",
+            validated_data["rayze_id"]
+        )
+        return error_response("Site already exists", 409)
 
-    new_site = validated_data
+    new_site = Site(**validated_data)
 
-    sites.append(new_site)
-    save_sites(sites)
+    try:
+        db.session.add(new_site)
+        db.session.commit()
+
+    except Exception:
+        db.session.rollback()
+        current_app.logger.exception(
+            "Database error while creating site: %s",
+            validated_data["rayze_id"]
+        )
+        return error_response("Unable to create site", 500)
 
     current_app.logger.info(
         "Site created successfully: %s",
-        new_site["rayze_id"]
+        new_site.rayze_id
     )
 
     return jsonify({
         "status": "success",
         "message": "Site created successfully",
-        "data": new_site
+        "data": {
+            "rayze_id": new_site.rayze_id,
+            "site": new_site.site,
+            "country": new_site.country,
+            "status": new_site.status
+        }
     }), 201
 
 
+
 # -------------------- PUT: Update Existing Site --------------------
+
 
 @sites_bp.route("/<rayze_id>", methods=["PUT"])
 def update_site(rayze_id):
@@ -209,57 +234,91 @@ def update_site(rayze_id):
         )
         return error_response("Validation failed", 400, errors)
 
-    sites = load_sites()
+    site = Site.query.filter_by(
+        rayze_id=rayze_id
+    ).one_or_none()
 
-    for site in sites:
-        if site["rayze_id"] == rayze_id:
-            site.update(validated_data)
-            save_sites(sites)
+    if site is None:
+        current_app.logger.warning(
+            "Site update failed. Site not found: %s",
+            rayze_id
+        )
+        return error_response("Site not found", 404)
 
-            current_app.logger.info(
-                "Site updated successfully: %s",
-                rayze_id
-            )
+    try:
+        site.site = validated_data["site"]
+        site.country = validated_data["country"]
+        site.status = validated_data["status"]
 
-            return jsonify({
-                "status": "success",
-                "message": "Site updated successfully",
-                "data": site
-            }), 200
+        db.session.commit()
 
-    current_app.logger.warning(
-        "Site update failed. Site not found: %s",
+    except Exception:
+        db.session.rollback()
+        current_app.logger.exception(
+            "Database error while updating site: %s",
+            rayze_id
+        )
+        return error_response("Unable to update site", 500)
+
+    current_app.logger.info(
+        "Site updated successfully: %s",
         rayze_id
     )
 
-    return error_response("Site not found", 404)
+    return jsonify({
+        "status": "success",
+        "message": "Site updated successfully",
+        "data": {
+            "rayze_id": site.rayze_id,
+            "site": site.site,
+            "country": site.country,
+            "status": site.status
+        }
+    }), 200
 
 
 # -------------------- DELETE: Remove Existing Site --------------------
 
+
 @sites_bp.route("/<rayze_id>", methods=["DELETE"])
 def delete_site(rayze_id):
-    sites = load_sites()
+    site = Site.query.filter_by(
+        rayze_id=rayze_id
+    ).one_or_none()
 
-    for index, site in enumerate(sites):
-        if site["rayze_id"] == rayze_id:
-            deleted_site = sites.pop(index)
-            save_sites(sites)
+    if site is None:
+        current_app.logger.warning(
+            "Site deletion failed. Site not found: %s",
+            rayze_id
+        )
+        return error_response("Site not found", 404)
 
-            current_app.logger.info(
-                "Site deleted successfully: %s",
-                rayze_id
-            )
+    deleted_site = {
+        "rayze_id": site.rayze_id,
+        "site": site.site,
+        "country": site.country,
+        "status": site.status
+    }
 
-            return jsonify({
-                "status": "success",
-                "message": "Site deleted successfully",
-                "data": deleted_site
-            }), 200
+    try:
+        db.session.delete(site)
+        db.session.commit()
 
-    current_app.logger.warning(
-        "Site deletion failed. Site not found: %s",
+    except Exception:
+        db.session.rollback()
+        current_app.logger.exception(
+            "Database error while deleting site: %s",
+            rayze_id
+        )
+        return error_response("Unable to delete site", 500)
+
+    current_app.logger.info(
+        "Site deleted successfully: %s",
         rayze_id
     )
 
-    return error_response("Site not found", 404)
+    return jsonify({
+        "status": "success",
+        "message": "Site deleted successfully",
+        "data": deleted_site
+    }), 200

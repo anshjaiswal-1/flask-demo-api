@@ -20,3 +20,18 @@ htmlcov/
 
 # macOS
 .DS_Store
+
+
+# Backup virtual environment
+.venv_backup/
+
+# SQLite databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Python coverage
+.coverage.*
